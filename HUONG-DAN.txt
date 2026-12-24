@@ -1,0 +1,36 @@
+AI LEADER MANAGER V3.3 • WINDOWS
+
+Bắt đầu
+Giải nén vào một thư mục riêng có quyền ghi, ưu tiên đường dẫn ngắn. Mở BAT-DAU.cmd. Trình quản lý chỉ lắng nghe tại http://127.0.0.1:8769/. Nếu cần, nhập mã phiên từ cửa sổ lệnh. Giữ cửa sổ đó trong lúc làm việc. V3 cũ ở cổng 8766 có thể chạy độc lập. Cần Python 3.10+, Git và Antigravity CLI đã đăng nhập. Danh sách model lấy từ agy models. Khởi động lại sau khi đổi tài khoản hoặc cập nhật model.
+
+Quy trình
+1. Chọn bản sao Git sạch đã có commit và xem danh sách tệp. Lưu nguyên tắc dự án trong mục Ghi nhớ. Chỉ nhập dữ liệu được phép gửi cho nhà cung cấp AI. Ghi nhớ theo dự án và lịch sử gần đây đi cùng nhiệm vụ mới.
+2. Chọn bộ test, model và bật song song nếu cần. Manager phân công bốn vai trò. Developer là người duy nhất sửa. UI/UX, QA và Marketing tư vấn trên bản đầu khi chạy song song. Reviewer chạy ở phiên riêng sau kiểm thử, đọc mã đã sửa và diff. Chỉ kết quả PASS cho phép duyệt.
+3. Mỗi lượt có kho Git riêng ở local/runs, nhánh v33/<mã phiên> và commit của bản thử. Phần Duyệt hiển thị đường dẫn, commit và thay đổi. Mặc định xem diff trước khi chạy test. Nếu thất bại, chọn Giao sửa lại rồi xem lại diff. Chế độ tự động thực thi mã trước khi duyệt, có thể sửa 0–4 lần theo giới hạn đã chọn. Mỗi lần sửa được kiểm thử và đánh giá lại khi test đạt.
+4. Chỉ bấm Duyệt và ghi khi thực sự muốn thay đổi thư mục Git đã chọn. V3.3 tạo nhánh dự phòng manager-v33/<mã phiên> rồi áp diff vào thư mục đó, chưa commit. Hoàn tác trước khi sửa thêm hoặc đưa tệp vào stage. Sau commit, dùng Đã commit rồi quét lại. Từ chối giữ nguyên mã nguồn. Nhánh phát triển được lưu riêng, không tự merge, push hoặc phát hành.
+5. Android hỗ trợ cấu trúc CanhLichXe 2.9.1 Flutter. Cần Flutter, JDK 17, Android SDK, ADB, Build Tools, kho pub và Gradle đã có phụ thuộc ngoại tuyến. Dùng ANDROID_HOME và GRADLE_USER_HOME nếu vị trí khác mặc định. Build Pro và Admin tạo APK kiểm thử ký debug với mã gói của phiên bản tương ứng. Không cài hai tệp đó lên bản thật. Không có khóa ký phát hành hay khóa cấp phép Admin. TEST là bản commercial tách biệt vn.canhlichxe.testv32, có tên CanhLichXe TEST 3.2 và tắt mục cập nhật Pro.
+6. Chọn Tìm thiết bị ADB, xác minh đúng máy, build TEST, kiểm tra SHA-256 rồi bấm Cài TEST. Chỉ hỗ trợ Android người dùng chính và APK đơn. Nếu TEST đã có mà mã băm không thuộc dự án, cài đặt bị chặn. Mở TEST rồi đóng hộp thoại quyền, ẩn dữ liệu riêng trước khi chụp. Phần kiểm tra giao diện lưu ảnh màn hình, kiểm tra nhãn, khung hiển thị và dấu hiệu lỗi Flutter theo cây UI. Xem ảnh để đánh giá thẩm mỹ và các lỗi chồng lấn. Không gửi ảnh cho AI.
+7. Thư mục local lưu ghi nhớ, lịch sử, diff, log, nhánh, ảnh và APK trên máy ở dạng không mã hóa. Không chia sẻ local hay mã phiên. Chỉ gửi gói ZIP sạch. Khi di chuyển bản nâng cấp hãy giữ lại bản cũ và thư mục local của nó.
+
+Giới hạn
+Chỉ làm việc với kho đáng tin cậy. Bản sao Git không cách ly quyền hệ điều hành. Test, Gradle và mã dự án chạy với quyền Windows hiện tại. Phiên AI dùng sandbox và có thể tiêu tốn hạn mức. Chỉ lấy tệp được Git theo dõi tối đa 5 MB mỗi tệp, bỏ liên kết, tệp ẩn, một số tệp bí mật và script. Bộ lọc tên không phát hiện bí mật nằm trong mã. Chỉ sửa tệp văn bản tối đa 1 MB, không hỗ trợ xóa và diff quá 500 KB. Flutter test dùng pub get --offline. Nếu thiếu phụ thuộc, kiểm tra cache trong môi trường tin cậy. Sao lưu trước khi cho phép áp thay đổi vào dự án quan trọng.
+
+
+NÂNG CẤP V3.3
+- Cổng 8769, thư mục local và phiên đăng nhập tách riêng V3.1 (8767). Không sao chép state, token hay thư mục local từ bản cũ. V3.1 giữ nguyên.
+- Windows Job Object giữ cây tiến trình. Tiến trình con được tạo tạm dừng, gán Job rồi mới chạy; hết thời hạn chỉ dừng Job đó. Thêm cơ chế dọn tiến trình con khi lệnh chính đã thoát. Nếu không gán được Job Object thì từ chối khởi chạy công việc.
+- Tiến trình cập nhật mỗi 2 giây: giai đoạn, thời gian, dung lượng output và bộ đếm Flutter nếu có. Không đưa argv hoặc dòng output tùy ý vào nhật ký trực tiếp. Log kiểm thử cuối cùng vẫn cục bộ và có thể chứa dữ liệu dự án; không chia sẻ local.
+- Test quá thời hạn báo thất bại có thể thử lại. Nhấn Kiểm thử / Tiếp tục cùng phiên bản, hoặc Giao sửa lại nếu còn ngân sách. Không tự tăng ngân sách, đổi model, hay áp dụng/apply.
+- Checkpoint trước mỗi tác vụ; khi khởi động lại, giữ candidate và diff, không tự chạy AI/test. Xác minh HEAD, commit, file và patch trước kiểm thử/sửa/áp dụng. Phiên chưa tạo candidate cần bắt đầu tác vụ mới. Nếu gián đoạn khi ghi/hoàn tác nguồn, Manager khóa thao tác và yêu cầu kiểm tra Git/backup thủ công.
+- Muốn dùng candidate cũ, tạo bản sao Git sạch độc lập của commit đã kiểm tra, quét bản sao như dự án mới; không chọn thư mục đang chạy của V3.1 làm đích ghi.
+- Test nội bộ: python -X utf8 -m unittest discover -v. Bài test giả lập không gọi Antigravity, không build ứng dụng thật.
+
+- Mỗi lần gọi AI sửa lỗi được tính vào ngân sách ngay trước khi gọi, kể cả bị gián đoạn/timeout; vẫn có thể thử lại kiểm thử trên cùng candidate. Giới hạn output mỗi lệnh 32 MiB (kiểm tra trong lúc chạy); giữ tối đa 16.000 ký tự log kiểm thử và 80 dòng tiến trình an toàn.
+
+
+V3.3 – Chẩn đoán và kiểm thử tập trung (24/12/2026)
+- Giữ nguyên V3.2, sử dụng cổng localhost 8769 và thư mục local mới. Quét lại một dự án Git sạch, không sao chép trạng thái cũ.
+- Mỗi lần kiểm thử lưu stdout/stderr đầy đủ trong tệp local/runs/<revision>/test-logs; hạn mức thu thập 32 MiB mỗi lệnh. Nếu timeout/vượt hạn mức, giữ phần đã thu được và đánh dấu lỗi, không coi là đạt. Tệp log có thể chứa dữ liệu nhạy cảm; giữ trên máy, không đưa vào ZIP hoặc chia sẻ ngoài.
+- UI hiển thị các đoạn lỗi và đường dẫn log; AI chỉ nhận phần chẩn đoán hữu ích, có giới hạn độ dài. Không thực thi lệnh có trong log.
+- Flutter: nếu nhận diện được tối đa 5 tệp test bị lỗi đã được Git theo dõi, chạy các tệp đó sau sửa; chỉ khi đạt mới chạy toàn bộ. Nếu không nhận diện chắc chắn, chạy toàn bộ ngay. Python/Node giữ bộ test đầy đủ.
+- Sau thao tác Giao sửa lại: tự kiểm thử, rồi Reviewer độc lập nếu toàn bộ đạt. Số lượt sửa vẫn giới hạn; bản chính chỉ thay đổi sau khi chủ dự án duyệt đúng commit. Không tự build, cài hay phát hành.

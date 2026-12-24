@@ -1,0 +1,97 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leader Manager · V3.3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#18324a;font:15px/1.55 'Segoe UI',sans-serif}header{background:#102a43;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}header b{font-size:21px}header span{color:#82e0ca}main{max-width:1380px;margin:24px auto;padding:0 3%;display:grid;grid-template-columns:minmax(300px,35%) minmax(0,1fr);gap:20px}section{background:white;border:1px solid #dfe7ef;padding:21px;border-radius:15px;margin-bottom:16px}h2{font-size:18px;margin:0 0 12px}small,summary{color:#506780}button,select,input,textarea{font:inherit;border:1px solid #c9d5df;border-radius:8px;padding:9px 12px;margin:5px 0;width:100%;color:inherit}button{background:#075f59;color:white;border:none;width:auto;cursor:pointer;font-weight:600}button.alt{background:#e6eff9;color:#174977}button:disabled{opacity:.5;cursor:wait}textarea{resize:vertical}input[type=checkbox]{width:auto}label{display:block;margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow:auto;font:14px/1.6 Consolas,monospace}#diff:not(:empty){padding:15px;background:#102a43;color:#eef6ff;border-radius:10px}.add{color:#7af3bf}.del{color:#ffaaa2}#status{font-weight:600;color:#086f67;overflow-wrap:anywhere}summary{cursor:pointer}#err{background:#fff0db;color:#8b3200;padding:0 5%;white-space:pre-wrap}#login{max-width:450px;margin:40px auto}#flow{display:flex;gap:6px;flex-wrap:wrap}#flow b{font-size:13px;padding:6px 10px;background:#eaf2fd;border-radius:8px} @media(max-width:820px){main{display:block}header span{display:none}}[hidden]{display:none!important}
+#flow b.done{background:#def7ed;color:#06614f}header{border-bottom:4px solid #47c8b3}#shot{width:min(100%,330px);display:block;margin:14px auto;border-radius:14px}#status{padding:12px;background:#edfaf6;border-radius:10px}.warn{background:#992e26}button:hover{filter:brightness(.93)}pre:empty{display:none}#branch,#deviceStatus,#artifacts{overflow-wrap:anywhere}details{margin:10px 0}summary{font-weight:600}#report{font-family:inherit;font-size:14px}#reviewer{background:#f3f6fa;padding:12px}#runHistory{max-height:240px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row select{width:auto;flex:1}#note{font-size:13px;color:#0b6154}#err{position:sticky;top:0;z-index:5}h2{font-weight:650}section{box-shadow:0 3px 10px #16335204}</style>
+<header><b>Leader Manager　V3.3</b><span>Antigravity CLI　/　Máy cục bộ</span></header>
+<div id="err" role="alert"></div><section id="login"><h2>Mã phiên từ cửa sổ CMD</h2><input id="token" type="password" aria-label="Mã phiên"><button onclick="key=$('token').value;refresh()">Kết nối</button></section>
+<main hidden id="app"><aside><section><h2>01　Dự án Git</h2>
+<select id="projects" aria-label="Dự án" onchange="root=this.value;render()"></select>
+<input id="path" placeholder="C:\DuAn\thu-muc-git" aria-label="Đường dẫn"><button class="alt" onclick="scan()">Thêm hoặc quét lại</button>
+<p><small id="meta"></small></p><details><summary>Kiểm tra danh sách tệp</summary><pre id="files"></pre></details></section>
+<section><h2>02　Giao việc</h2>
+<select id="model" aria-label="Model"></select>
+<textarea rows="5" id="goal" placeholder="Nhập câu hỏi hoặc mục tiêu và tiêu chí nghiệm thu" aria-label="Yêu cầu"></textarea>
+<select id="suite" aria-label="Kiểm thử"><option value="python">Python · unittest discover</option><option value="flutter">Flutter · flutter test</option><option value="node">Node · node --test</option></select>
+<label><input type="checkbox" id="parallel" checked> Chạy song song 4 vai trò</label>
+<label><input type="checkbox" id="auto"> Tự chạy test và giao sửa khi lỗi</label>
+<label>Số lần sửa tự động tối đa<select id="repairs"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+<p><small>AI có thể gửi mã nguồn tới nhà cung cấp và dùng hạn mức. Test chạy với quyền tài khoản Windows. Chỉ chọn dự án tin cậy, không chứa bí mật hoặc kết nối dữ liệu thật.</small></p>
+<button onclick="send('chat')" class="alt">Hỏi Manager</button> <button onclick="send('run')">Giao nhiệm vụ</button></section><section><h2>Ghi nhớ theo dự án</h2>
+<small>Nguyên tắc, kiến trúc và quyết định sẽ đi cùng nhiệm vụ mới. Không nhập khóa hoặc dữ liệu khách hàng.</small>
+<textarea rows="5" id="memory" maxlength="2500" aria-label="Ghi nhớ"></textarea>
+<button onclick="remember()">Lưu ghi nhớ</button> <span id="note"></span>
+<details open><summary>Lịch sử quyết định</summary><pre id="runHistory"></pre></details></section>
+<section><h2>Android · CanhLichXe</h2><small>Build cục bộ ARM64 từ nhánh đã qua kiểm thử. Chỉ bản TEST được cài qua ADB.</small>
+<div class="row"><select id="edition" aria-label="Phiên bản"><option>TEST</option><option>Pro</option><option>Admin</option></select><button onclick="send('build')">Build APK</button></div>
+<pre id="artifacts"></pre><button class="alt" onclick="devices()">Tìm thiết bị ADB</button><select id="device" aria-label="Thiết bị"><option value="">Chọn thiết bị</option></select>
+<div class="row"><button onclick="send('install')">Cài TEST</button><button class="alt" onclick="send('launch')">Mở TEST</button></div>
+<small>Mở TEST, đóng hộp thoại quyền và ẩn thông báo riêng tư trước khi chụp.</small>
+<button onclick="send('visual')">Chụp và kiểm tra giao diện</button>
+<pre id="deviceStatus"></pre><img hidden id="shot" alt="Ảnh kiểm thử trên máy thật"></section></aside>
+<div><section><h2>03　Tiến độ</h2><div id="flow"><b>Developer</b><b>UI/UX Designer</b><b>QA Tester</b><b>Marketing</b></div><p id="status" role="status"></p><div id="task"></div><pre id="timing"></pre><pre id="report"></pre><details open><summary>Kết quả kiểm thử</summary><pre id="logs"></pre><details><summary>Nhật ký đầy đủ (tệp cục bộ)</summary><small>Chỉ lưu trên máy này. Mở đường dẫn dưới đây trong File Explorer; không chia sẻ log có dữ liệu nhạy cảm.</small><pre id="testRuns"></pre></details></details><details open><summary>Tiến trình trực tiếp (đếm số liệu)</summary><pre id="liveLog"></pre></details></section>
+<section><h2>04　Trung tâm phê duyệt</h2><p id="branch"></p><details open><summary>Reviewer độc lập</summary><pre id="reviewer"></pre></details><small id="backup"></small><pre id="diff"></pre>
+<button id="test" onclick="send('test')">Kiểm thử / Tiếp tục cùng phiên bản</button>
+<button id="apply" onclick="send('apply')">Duyệt và ghi vào dự án đã chọn</button>
+<button id="restore" class="alt" onclick="send('restore')">Hoàn tác thay đổi</button>
+<button id="repair" onclick="send('repair')">Giao sửa lại</button> <button id="reject"  class="warn" onclick="send('reject')">Từ chối</button> <button id="finish"  onclick="send('finish')">Đã commit</button></section>
+<section><h2>Trao đổi với AI Manager</h2><pre id="chat"></pre></section></div></main>
+<script>
+const $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v||''
+let key=location.hash.slice(1)||sessionStorage.v33||'',root='',state,timer
+history.replaceState(null,'','/')
+async function call(op,d={}){
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Key':key},body:JSON.stringify({op,...d})})
+ const j=await r.json();if(j.error)throw Error(j.error);put('err','');return j
+}
+async function refresh(){
+ clearTimeout(timer)
+ try{state=await call('state');sessionStorage.v33=key;$('login').hidden=true;$('app').hidden=false
+ if(!$('model').length)$('model').replaceChildren(new Option(state.models.length?'Chọn model':'Chưa có model · kiểm tra agy login',''),...state.models.map(m=>new Option(m,m)))
+ if(!$('model').value && state.models.includes('gemini-4-neon-high'))$('model').value='gemini-4-neon-high';
+ const roots=Object.keys(state.projects);root=root||roots[0]||''
+ $('projects').replaceChildren(...roots.map(r=>new Option(r,r)));$('projects').value=root;render()
+ if(state.busy)timer=setTimeout(refresh,1500)
+ }catch(e){put('err',e.message)}
+}
+function render(){
+ const p=state.projects[root]||{}
+ if($('memory').dataset.root!==root){$('memory').dataset.root=root;$('memory').value=p.memory||'';put('note','')}
+ put('runHistory',(p.history||[]).slice().reverse().map(e=>e.at.slice(0,19).replace('T',' ')+' · '+e.action+(e.passed==null?'':e.passed?' ✓':' ✗')+' '+(e.edition||e.goal||e.reason||'')).join('\n'))
+ document.querySelectorAll('#flow b').forEach(b=>b.classList.toggle('done',!!p.timing?.[b.textContent]))
+ put('branch',p.branch?p.branch+' · '+p.candidate.slice(0,10)+' · Lượt '+p.attempt+'\n'+p.workspace:'')
+ put('reviewer',[...(p.repairLog||[]),p.reviewer||'Chưa có đánh giá sau sửa.'].join('\n'))
+ put('artifacts',Object.values(p.artifacts||{}).map(a=>a.edition+' · '+a.sha.slice(0,12)+'\n'+a.file).join('\n'))
+ const v=p.visual||{}
+ put('deviceStatus',[p.installed?.serial,p.launch,v.file?v.width+' × '+v.height+' · '+v.elements+' nhãn\n'+(v.issues.join('\n')||'Không phát hiện lỗi khung hiển thị.')+'\n'+v.file:''].filter(Boolean).join('\n'))
+ $('shot').hidden=true
+ if(v.file)call('image',{root,revision:p.revision}).then(x=>{if(root===p.root){$('shot').src='data:image/png;base64,'+x.png;$('shot').hidden=false}}).catch(e=>put('err',e.message))
+ $('repair').hidden=!(p.phase==='failed'&&p.workspace&&(p.repairs_used??Math.max(0,p.attempt-1))<p.budget)
+ $('reject').hidden=!['review','failed','pending'].includes(p.phase)
+ put('meta',root? p.files.length+' tệp · bỏ qua '+p.skip+' · '+p.head.slice(0,8):'Chọn dự án có commit và Git sạch.')
+ put('files',p.files?.join('\n'));put('status',state.busy===root&&root?'Đang chạy · '+p.status:p.status||'Chưa có nhiệm vụ')
+ put('liveLog',('Lượt sửa đã dùng: '+(p.repairs_used??Math.max(0,(p.attempt||1)-1))+'/'+(p.budget??0)+'\n')+(p.live_log||[]).join('\n'));put('task',p.goal);put('timing',Object.entries(p.timing||{}).map(([role,[start,end]])=>role+' · '+start.slice(11,23)+' → '+end.slice(11,23)).join('\n'));put('report',p.report);put('logs',p.logs);put('testRuns',(p.testRuns||[]).map(x=>x.stage+' | '+(x.passed?'PASS':'FAIL')+' | '+x.candidate.slice(0,10)+' | '+x.bytes+' bytes\n'+x.file).join('\n\n'));put('backup',p.backup?'Nhánh dự phòng: '+p.backup:'Chưa áp dụng vào dự án chính.')
+ put('chat',p.chat?.map(([q,a])=>'Bạn · '+q+'\nManager · '+a).join('\n\n'))
+ $('diff').replaceChildren(...(p.diff||'').split('\n').map(l=>{const s=document.createElement('span');s.textContent=l+'\n';s.className=l.startsWith('+')?'add':l.startsWith('-')?'del':'';return s}))
+ for(const [id,phase] of Object.entries({apply:'review',test:'pending',restore:'applied',finish:'applied'}))$(id).hidden=p.phase!==phase
+ if(p.phase==='failed'&&p.workspace)$('test').hidden=false
+ document.querySelectorAll('main button').forEach(b=>b.disabled=!!state.busy||!!p.recovery_required)
+ if(p.recovery_required)put('err','Cần kiểm tra Git và nhánh backup sau gián đoạn ghi nguồn. Không tự chạy lại.')
+}
+async function remember(){try{await call('memory',{root,memory:$('memory').value});put('note','Đã lưu');await refresh()}catch(e){put('err',e.message)}}
+async function devices(){try{const a=(await call('devices')).devices;$('device').replaceChildren(new Option('Chọn thiết bị ('+a.length+')',''),...a.map(d=>new Option(d.model+' · '+d.serial+' · '+d.state,d.serial)))}catch(e){put('err',e.message)}}
+async function scan(){try{root=(await call('scan',{root:$('path').value||root})).root;await refresh()}catch(e){put('err',e.message)}}
+async function send(op){
+ const p=state.projects[root],goal=$('goal').value.trim(),model=$('model').value,auto=$('auto').checked
+ if(!p)return put('err','Quét dự án trước.')
+ if(['chat','run'].includes(op)&&(!model||!goal))return put('err','Chọn model và nhập yêu cầu.')
+ const edition=$('edition').value,serial=$('device').value
+ if(['install','launch','visual'].includes(op)&&!serial)return put('err','Hãy tìm và chọn thiết bị ADB.')
+ if(op==='install'&&edition!=='TEST')return put('err','Chỉ có thể cài TEST.')
+ const msg={repair:'Tự chạy kiểm thử tập trung nếu có, toàn bộ bộ kiểm thử và Reviewer, sau khi giao Developer sửa lại bản thử, sau đó xem lại diff?',build:'Build '+edition+' trên bản sao bằng Gradle cục bộ?',install:'Cài TEST lên '+serial+'? SHA-256 '+(p.artifacts?.TEST?.sha||'chưa build'),launch:'Mở TEST trên '+serial+'?',visual:'Lưu ảnh toàn màn hình TEST cục bộ trên máy tính?',reject:'Từ chối thay đổi này?',chat:'Gửi câu hỏi và cho phép Antigravity đọc bản sao?',run:'Cho phép Antigravity xử lý mã nguồn trên bản sao và kiểm tra độc lập?'+(auto?' Test sẽ thực thi mã chưa duyệt trên máy.':''),test:'Thực thi mã kiểm thử trên máy?',apply:'Ghi thay đổi đã xem vào thư mục đã chọn và tạo nhánh dự phòng?',restore:'Đảo ngược đúng bản đã áp dụng?',finish:'Đóng nhiệm vụ sau commit?'}
+ if(!confirm(root+'\n'+msg[op]))return
+ try{await call(op,{root,goal,model,auto,repairs:Number($('repairs').value),edition,serial,sha:p.artifacts?.TEST?.sha,candidate:p.candidate,parallel:$('parallel').checked,test:$('suite').value,revision:p.revision});await refresh()}catch(e){put('err',e.message)}
+}
+window.addEventListener('focus',()=>{if(key&&state&&!state.busy)refresh()})
+if(key)refresh()
+</script></html>

@@ -1,0 +1,18 @@
+AI Manager V3.4 — verified synthetic candidate, Windows and Linux (25/12/2026)
+Base commit: 682d392b31507277abc240eddd555da9140e2ba5.
+Linux compatibility patch SHA256: c10d3d0275bec5ae033cdb9ee71ad7de2ff9e33b560fa051910a34c2a89793dc.
+Only synthetic repositories and localhost. No live AGY, production CanhLichXe, Zalo, payments, cloud deploy, Windows V3.3 or public GitHub modifications.
+Windows initial ZIP: 35/41 passed; 6 review flows failed on CRLF translation in the read-only diff integrity check. Fixed exact bytes write/read without relaxing integrity.
+Corrected manager.py SHA256 d29fa96eba1743e7cc06d6a394e573b1bf51705b8ecdd7312cead0a5491f15ae matched Windows and Linux.
+Windows Python 3.15.2: 41/41 PASS in 177.227s, no skips. Native Windows Job Object command wrapper, descendant termination, timeout, local HTTP, selected Python/Node tests, review/apply and portable bundle roundtrip.
+Linux Python -I -X utf8 entry point and JavaScript syntax checked.
+Actual selected Python and Node tests confirmed unselected failing test files were not invoked.
+Authenticated localhost HTTP selected-test smoke succeeded; invalid token rejected.
+Independent structured Reviewer responses mocked; exact revision/test/checklist/subset/manual evidence gates and portable bundle integrity/reconstruction tested.
+Linux wrapper test skipped. Flutter command validation synthetic/mocked; actual Flutter SDK, Android device and live model integration not tested. Test execution is not hermetic network or OS isolation, nor production verification.
+Linux final corrected result:
+
+----------------------------------------------------------------------
+Ran 41 tests in 23.366s
+
+OK (skipped=1)

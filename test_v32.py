@@ -3,6 +3,7 @@ import json, os, subprocess, sys, tempfile, threading, time, unittest
 from pathlib import Path
 from unittest.mock import patch
 import manager as m
+from test_helpers34 import selected,review_reply
 import process_runner as pr
 
 class TreeTests(unittest.TestCase):
@@ -82,18 +83,20 @@ class RecoveryTests(unittest.TestCase):
             change=patch.object(m,name,new);change.start();self.addCleanup(change.stop)
         self.r=self.w/'sample';self.r.mkdir()
         file=self.r/'a.py';file.write_text('value=0\n')
+        (self.r/'test_a.py').write_text('import unittest,a\nclass Test(unittest.TestCase):\n def test_a(self): self.assertEqual(a.value,1)\n')
+        (self.r/'test_excluded.py').write_text('raise RuntimeError("Unselected fixture must not run")\n')
         m.git(self.r,'init','-q');m.git(self.r,'add','.')
         m.git(self.r,'-c','user.name=QA','-c','user.email=a@b.co','commit','-qm','base')
         self.key=m.api(dict(op='scan',root=str(self.r)))['root'];self.p=m.projects[self.key]
         self.p.update(revision='resume32',phase='working',attempt=1,budget=1,goal='test',model='demo',test='python',
-                      report='',reviewer='',logs='',repairLog=[])
+                      report='',reviewer='',logs='',repairLog=[],test_plan=selected(['test_a.py']))
         w=self.w/'draft';m.snapshot(self.r,w,self.p['files']);(w/'a.py').write_text('value=1\n')
         m.branch_copy(self.p,self.r,m.patch(w,self.r,self.p['files']),attempt=1)
     def test_deadline_is_failed_and_retry_keeps_exact_candidate(self):
         p=self.p; old=(p['revision'],p['candidate'],p['workspace'],p['diff'],p['attempt'])
-        d=dict(op='test',revision=p['revision'],candidate=p['candidate'])
-        with patch.object(m,'cmd',side_effect=pr.ProcessDeadline('Test Python',.1)):
-            ok,log=m.unit(self.r,'python')
+        d=dict(op='test',revision=p['revision'],candidate=p['candidate'],review_after=True)
+        with patch.object(m,'scan',return_value=(['test_a.py'],0)),patch.object(m,'cmd',side_effect=pr.ProcessDeadline('Test Python',.1)):
+            ok,log=m.unit(self.r,'python',selected(['test_a.py']))
         self.assertFalse(ok);self.assertIn('timeout',log)
         with patch.object(m,'unit',return_value=(False,log)),patch.object(m,'review',side_effect=AssertionError):
             m.worker(p,d)
@@ -102,7 +105,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual((p['revision'],p['candidate'],p['workspace'],p['diff'],p['attempt']),old)
         self.assertIn('timeout',p['logs'])
         self.assertFalse(m.busy)
-        with patch.object(m,'unit',return_value=(True,'ok')),patch.object(m,'ai',return_value='PASS\nchecked'):
+        with patch.object(m,'unit',return_value=(True,'ok')),patch.object(m,'ai',return_value=review_reply()):
             m.worker(p,d)
         self.assertEqual(p['phase'],'review')
         self.assertTrue(p['approvedReview'])

@@ -2,6 +2,7 @@ import tempfile,unittest,json
 from pathlib import Path
 from unittest.mock import patch
 import manager as m
+from test_helpers34 import selected,review_reply
 import android31 as a
 
 class Check31(unittest.TestCase):
@@ -15,21 +16,22 @@ class Check31(unittest.TestCase):
     self.r.mkdir()
     m.git(self.r,'init','-q')
     (self.r/'x.py').write_text('value=0\n')
+    (self.r/'test_x.py').write_text('# synthetic selected test fixture\n')
     m.git(self.r,'add','.')
     m.git(self.r,'-c','user.name=QA','-c','user.email=a@b.co','commit','-qm','baseline')
     self.key=m.api(dict(op='scan',root=str(self.r)))['root']
     self.p=m.projects[self.key]
     self.p.update(revision='sample',phase='working')
  def task(self,budget):
-    return dict(op='run',goal='value',model='demo',test='python',auto=True,repairs=budget,parallel=True)
+    return dict(op='run',goal='value',model='demo',test='python',auto=True,repairs=budget,parallel=True,test_plan=selected(['test_x.py']))
  def answer(self,w,model,role,goal,edit=False):
     if role=='AI Manager':return '\n'.join(r+': inspect files' for r in m.ROLES)
     if edit:
         f=w/'x.py'
         f.write_text('value='+str(int(f.read_text().split('=')[1])+1)+'\n')
     if role=='Independent Reviewer':
-        self.assertTrue((w/'.v33-changes.txt').is_file())
-        return 'PASS\nchecked' if (w/'x.py').read_text().strip()=='value=3' else 'FIX\nMore work'
+        self.assertTrue((w/'.v34-changes.txt').is_file())
+        return review_reply((w/'x.py').read_text().strip()=='value=3')
     return 'done'
  def test_two_repair_cycles(self):
     with patch.object(m,'ai',self.answer),patch.object(m,'unit',return_value=(True,'ok')):
@@ -37,7 +39,7 @@ class Check31(unittest.TestCase):
     self.assertEqual((self.p['phase'],self.p['attempt']),('review',3))
     self.assertEqual(len(self.p['repairLog']),2)
     w=Path(self.p['workspace'])
-    self.assertEqual(m.git(w,'branch','--show-current').strip(),b'v33/sample')
+    self.assertEqual(m.git(w,'branch','--show-current').strip(),b'v34/sample')
     self.assertEqual((self.r/'x.py').read_text(),'value=0\n')
     with self.assertRaises(ValueError):m.operate(self.p,dict(op='apply',revision='sample',candidate='bad'))
     (w/'x.py').write_text('unknown')

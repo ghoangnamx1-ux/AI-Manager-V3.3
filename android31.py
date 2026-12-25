@@ -4,9 +4,12 @@ import base64, hashlib, os, re, shutil, struct, subprocess, tempfile, time, xml.
 import sys
 m=sys.modules['__main__'] if hasattr(sys.modules['__main__'],'branch_copy') else __import__('manager')
 require=m.require
-pkg='vn.canhlichxe.testv32'
+pkg='vn.canhlichxe.testv34'
 variants={'TEST':('commercial',pkg),'Pro':('commercial','vn.canhlichxe.app'),'Admin':('admin','vn.zavipro.zavi_pro')}
-sdk=Path(os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or Path(os.environ['LOCALAPPDATA'])/'Android/Sdk')
+# Allow importing unit-test helpers on Linux without a Windows LOCALAPPDATA.
+# Android build/install commands below remain Windows-specific.
+default_sdk = Path(os.environ.get('LOCALAPPDATA', str(Path.home()/'AppData/Local')))/'Android/Sdk' if os.name=='nt' else Path.home()/'Android/Sdk'
+sdk=Path(os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or default_sdk)
 adb=sdk/'platform-tools/adb.exe'
 
 def digest(file):
@@ -37,7 +40,7 @@ def verify_apk(apk,edition):
     require('sharedUserId' not in run(tool('aapt.exe'),'dump','xmltree',apk,'AndroidManifest.xml'),'Không dùng UID chung.')
     run(tool('apksigner.bat'),'verify',apk)
     if edition=='TEST':
-        require("application-label:'CanhLichXe TEST 3.2'" in meta,'Nhãn TEST không đúng.')
+        require("application-label:'CanhLichXe TEST 3.4'" in meta,'Nhãn TEST không đúng.')
     return digest(apk)
 
 def configure(w,edition):
@@ -45,12 +48,12 @@ def configure(w,edition):
     code=f.read_text(encoding='utf8')
     require('vn.canhlichxe.app' in code and 'vn.zavipro.zavi_pro' in code,'Cần cấu hình CanhLichXe.')
     if edition=='TEST':
-        for pattern,value in [(r'applicationId = .*','applicationId = "'+pkg+'"'),(r'manifestPlaceholders\["appDisplayName"\] = .*','manifestPlaceholders["appDisplayName"] = "CanhLichXe TEST 3.2"')]:
+        for pattern,value in [(r'applicationId = .*','applicationId = "'+pkg+'"'),(r'manifestPlaceholders\["appDisplayName"\] = .*','manifestPlaceholders["appDisplayName"] = "CanhLichXe TEST 3.4"')]:
             code,count=re.subn('(?m)^( +)'+pattern+'$',lambda x:x[1]+value,code)
             require(count==1,'Không xác định được cấu hình TEST.')
         settings=w/'lib/presentation/screens/settings/settings_screen.dart'
         text=settings.read_text(encoding='utf8')
-        text,count=re.subn(r'ProUpdateTile\(controller:\s*controller\),',"const ListTile(title: Text('CanhLichXe TEST 3.2'), subtitle: Text('Bản kiểm thử độc lập')),",text)
+        text,count=re.subn(r'ProUpdateTile\(controller:\s*controller\),',"const ListTile(title: Text('CanhLichXe TEST 3.4'), subtitle: Text('Bản kiểm thử độc lập')),",text)
         require(count==1,'Không xác nhận được mục cập nhật TEST.')
         settings.write_text(text,encoding='utf8')
     f.write_text(code,encoding='utf8')
@@ -58,7 +61,7 @@ def configure(w,edition):
     require(version,'Thiếu version trong pubspec.')
     flutter=shutil.which('flutter')
     require(flutter,'Thiếu Flutter.')
-    local='flutter.sdk='+Path(flutter).parent.parent.as_posix()+'\nsdk.dir='+sdk.as_posix()+'\nflutter.versionCode='+version[2]+'\nflutter.versionName='+version[1]+('-test32' if edition=='TEST' else '')+'\n'
+    local='flutter.sdk='+Path(flutter).parent.parent.as_posix()+'\nsdk.dir='+sdk.as_posix()+'\nflutter.versionCode='+version[2]+'\nflutter.versionName='+version[1]+('-test34' if edition=='TEST' else '')+'\n'
     (w/'android/local.properties').write_text(local,encoding='utf8')
 
 def build(p,edition):
@@ -74,7 +77,7 @@ def build(p,edition):
     gradle=next((cache/'wrapper/dists'/dist[1]).rglob('gradle.bat'),None)
     require(gradle,'Cần Gradle đã lưu trên máy cho '+dist[1])
     env={k:v for k,v in os.environ.items() if k.upper() in 'PATH PATHEXT SYSTEMROOT WINDIR LOCALAPPDATA APPDATA USERPROFILE HOME HOMEPATH HOMEDRIVE COMSPEC PROGRAMFILES PROGRAMFILES(X86) PROGRAMDATA JAVA_HOME ANDROID_HOME ANDROID_SDK_ROOT PUB_CACHE GRADLE_USER_HOME LANG'.split()}
-    with tempfile.TemporaryDirectory(prefix='v32-',dir=cache,ignore_cleanup_errors=True) as temp:
+    with tempfile.TemporaryDirectory(prefix='v34-',dir=cache,ignore_cleanup_errors=True) as temp:
         env.update(TMP=temp,TEMP=temp,CI='true',JAVA_TOOL_OPTIONS='"-Djdk.net.unixdomain.tmpdir='+temp+'"')
         w=Path(temp)/'src'
         m.snapshot(src,w,m.scan(src)[0])

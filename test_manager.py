@@ -2,6 +2,7 @@ import tempfile, unittest, threading
 from pathlib import Path
 from unittest.mock import patch
 import manager as m
+from test_helpers34 import selected,review_reply
 
 class Scenario(unittest.TestCase):
  def test_server(self):
@@ -65,7 +66,7 @@ class Scenario(unittest.TestCase):
         barrier=threading.Barrier(4,timeout=15)
         def fake(w,model,role,goal,edit=False):
             self.assertFalse((w/'.env').exists())
-            if role=='Independent Reviewer':return 'PASS\nChecked'
+            if role=='Independent Reviewer':return review_reply()
             if role in m.ROLES and 'Sửa lỗi kiểm thử' not in goal: barrier.wait()
             if edit:
                 (w/'maths.py').write_text('a=2\n' if 'Sửa lỗi kiểm thử' in goal else 'a=1\n')
@@ -74,7 +75,7 @@ class Scenario(unittest.TestCase):
                 m.git(w,'add','.')
                 m.git(w,'-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','agent')
             return '\n'.join(r+': example' for r in m.ROLES) if role=='AI Manager' else 'example'
-        d=dict(op='run',goal='test',model='fake',test='python',parallel=True,auto=True)
+        d=dict(op='run',goal='test',model='fake',test='python',parallel=True,auto=True,test_plan=selected(['test_a.py']))
         with patch.object(m,'ai',fake):
             m.operate(p,d)
         self.assertEqual(p['phase'],'review')
@@ -83,10 +84,10 @@ class Scenario(unittest.TestCase):
         self.assertIn('FAILED',p['logs']);self.assertIn('OK',p['logs'])
         self.assertEqual((r/'maths.py').read_text(),'a=0\n')
         (r/'extra').write_text('new')
-        with self.assertRaises(ValueError):m.operate(p,dict(op='apply',revision='test1234',candidate=p['candidate']))
+        with self.assertRaises(ValueError):m.operate(p,dict(op='apply',revision='test1234',candidate=p['candidate'],owner_approved=True,ack_subset=True))
         (r/'extra').unlink()
         with self.assertRaises(ValueError):m.operate(p,dict(op='apply',revision='stale'))
-        m.operate(p,dict(op='apply',revision='test1234',candidate=p['candidate']))
+        m.operate(p,dict(op='apply',revision='test1234',candidate=p['candidate'],owner_approved=True,ack_subset=True))
         self.assertEqual((r/'maths.py').read_text(),'a=2\n')
         (r/'maths.py').write_text('a=9\n')
         with self.assertRaises(ValueError):m.operate(p,dict(op='restore',revision=p['revision']))
@@ -95,7 +96,7 @@ class Scenario(unittest.TestCase):
         self.assertFalse((r/'guide.md').exists())
         self.assertEqual(m.clean(r),p['head'])
         def sequential(w,model,role,goal,edit=False):
-            if role=='Independent Reviewer':return 'PASS\nChecked'
+            if role=='Independent Reviewer':return review_reply()
             if edit:
                 (w/'maths.py').write_text('a=2\n')
                 (w/'guide.md').write_text('sample\n')
@@ -106,7 +107,7 @@ class Scenario(unittest.TestCase):
         with patch.object(m,'ai',sequential):
             m.operate(p,dict(d,parallel=False,auto=False))
         self.assertEqual(p['phase'],'pending')
-        with patch.object(m,'ai',sequential):m.operate(p,dict(op='test',revision=p['revision']))
+        with patch.object(m,'ai',sequential):m.operate(p,dict(op='test',revision=p['revision'],review_after=True))
         self.assertEqual(p['phase'],'review')
         self.assertFalse((r/'guide.md').exists())
         for name in ['../outside','file.pem','x/.git/config','C:/test','foo:bar']:
